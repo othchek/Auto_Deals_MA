@@ -300,7 +300,7 @@
             <div class="subtitle">Underpriced cars on Avito.ma — pick a brand or click a model</div>
         </div>
         <div class="subtitle">
-            <span style="color:var(--accent); font-weight:700;">build v4 · brand-dropdown-fix</span>
+            <span style="color:var(--accent); font-weight:700;">build v5 · initial-load-fix</span>
             <span id="last-update" style="margin-left:0.6rem;"></span>
         </div>
     </div>
@@ -759,6 +759,16 @@
         // (e.g. min_confidence=0.4) active even after we changed the
         // HTML default. Explicitly reset here.
         resetFilters();
+
+        // Kick off the rest of the initial loads in parallel.
+        // resetFilters() already triggers loadModels(); the dupe call here is
+        // a no-op thanks to the 60s Redis cache on /deals/by_model.
+        Promise.all([
+            loadSummary(),
+            loadBrandFilter(),
+            loadCityFilter(),
+            loadModels(),
+        ]).catch(e => console.error('initial load failed', e));
     </script>
 </body>
 </html>

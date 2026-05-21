@@ -4,12 +4,32 @@ __pycache__/
 .venv/
 venv/
 .env
+.env.*
+!.env.example
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
 model_artifacts/*.joblib
 celerybeat-schedule*
 .coverage
+htmlcov/
 .DS_Store
 .idea/
 .vscode/
+
+# Node / frontend
+node_modules/
+dist/
+build/
+.next/
+.cache/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local databases / artifacts
+*.sqlite
+*.sqlite3
+*.db
