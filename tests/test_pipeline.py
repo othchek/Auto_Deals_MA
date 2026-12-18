@@ -289,3 +289,11 @@ def test_start_and_stop(tmp_path, no_profile):
     finally:
         sched.stop()
     assert [c[0] for c in factory.calls] == ["avito"]
+
+
+def test_run_scrape_reclassifies_stored_cars_first(conn, monkeypatch):
+    calls = []
+    monkeypatch.setattr(storage, "reclassify", lambda c: calls.append(c) or 0)
+    fake = FakeScraper("avito", default=ScrapeResult([car("1")], "ok"))
+    pipeline.run_scrape(conn, "avito", ["casablanca"], factory=Factory(avito=fake), now=Clock())
+    assert calls == [conn]

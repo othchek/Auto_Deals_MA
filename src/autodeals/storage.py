@@ -190,6 +190,20 @@ def upsert_cars(conn: sqlite3.Connection, cars: list[RawCar], now: datetime) -> 
     return stats
 
 
+def reclassify(conn: sqlite3.Connection) -> int:
+    """Recompute `hidden_reason` for every stored car (the rules may have changed since it was last seen).
+    Returns how many labels changed."""
+    changed = []
+    for r in conn.execute("SELECT * FROM cars").fetchall():
+        old = _row(r)
+        new = hidden_reason(RawCar(**{n: getattr(old, n) for n in RAW_FIELDS}))
+        if new != old.hidden_reason:
+            changed.append((new, old.id))
+    with conn:
+        conn.executemany("UPDATE cars SET hidden_reason=? WHERE id=?", changed)
+    return len(changed)
+
+
 def record_run(conn: sqlite3.Connection, *, source: str, city_slug: str, started_at: datetime,
                finished_at: datetime, status: str, error: str | None, seen_ids: list[str]) -> None:
     """Store a run of one (source, city). After an "ok" run, a car of that (source, city) is stale iff it

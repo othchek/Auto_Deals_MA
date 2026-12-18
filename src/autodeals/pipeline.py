@@ -87,6 +87,7 @@ def run_scrape(conn, source: str, cities: list[str] | None = None, *,
             return []
         per_area = math.ceil(config.FACEBOOK_MAX_DETAILS / len(cities))
 
+    storage.reclassify(conn)
     summaries: list[RunSummary] = []
     try:
         scraper = factory(source, storage.known_detail_ids(conn, source), per_area)

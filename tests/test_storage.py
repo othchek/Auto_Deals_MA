@@ -270,3 +270,15 @@ def test_known_detail_ids_and_last_runs(conn):
     assert cas["status"] == "error" and cas["error"] == "boom" and cas["n_seen"] == 1
     assert cas["finished_at"] == T0 + timedelta(hours=6, minutes=1)
     assert runs[("avito", "rabat")]["n_seen"] == 1 and runs[("avito", "rabat")]["error"] is None
+
+
+def test_reclassify_updates_labels_of_cars_not_seen_again(conn):
+    storage.upsert_cars(conn, [car("1", description="jamais accidentée"), car("2", description="épave")], T0)
+    with conn:  # labels written by older classification rules
+        conn.execute("UPDATE cars SET hidden_reason='damaged' WHERE source_id='1'")
+        conn.execute("UPDATE cars SET hidden_reason=NULL WHERE source_id='2'")
+    assert storage.reclassify(conn) == 2
+    got = {c.source_id: c.hidden_kind for c in storage.query(conn, CarFilter(show="visible"))}
+    assert got == {"1": None}
+    assert [c.source_id for c in storage.query(conn, CarFilter(show="damaged"))] == ["2"]
+    assert storage.reclassify(conn) == 0

@@ -339,7 +339,7 @@ def parse_condition(text: str | None) -> str:
         return "used"
     if any(not _is_denied(text, m.start()) for m in DAMAGED_RE.finditer(text)):
         return "damaged"
-    if re.search(r"\bneuve?\b|\bnew\b|0\s*km", text, re.IGNORECASE):
+    if re.search(r"\bneuve?\b|\bnew\b|(?<!\d)(?<!\d[\s.,])0\s*km", text, re.IGNORECASE):
         return "new"
     return "used"
 

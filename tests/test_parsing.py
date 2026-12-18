@@ -141,3 +141,8 @@ def test_rental_filter():
     assert looks_like_rental_or_service("Renault Clio à vendre") is False
     assert looks_like_rental_or_service(None) is False
 
+
+
+def test_parse_condition_mileage_ending_in_zero_is_not_new():
+    assert parse_condition("Audi Q3 2019, 150 000 km") == "used"
+    assert parse_condition("Kia Picanto 0km") == "new"
