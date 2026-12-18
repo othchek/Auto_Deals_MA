@@ -149,6 +149,11 @@ class Scheduler:
         self._thread: threading.Thread | None = None
         self._manual: threading.Thread | None = None
 
+    @property
+    def running(self) -> bool:
+        """True while a scheduled or "Refresh now" run is in progress."""
+        return self._run_lock.locked()
+
     def _connect(self):
         return closing(storage.connect(self.db_path))
 

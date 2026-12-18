@@ -253,12 +253,15 @@ def test_refresh_now_while_running_is_busy(tmp_path, profile):
             return super().scrape(city)
 
     sched, _ = make_scheduler(tmp_path, Clock(), avito=Slow("avito"))
+    assert sched.running is False
     assert sched.refresh_now()["avito"] == "started"
     assert entered.wait(5)
+    assert sched.running is True
     assert sched.refresh_now() == {"avito": "busy", "facebook": "busy"}
     assert sched.tick() == []
     gate.set()
     sched.join(5)
+    assert sched.running is False
 
 
 def test_start_and_stop(tmp_path, no_profile):

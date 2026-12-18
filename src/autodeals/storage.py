@@ -331,7 +331,11 @@ def facets(conn: sqlite3.Connection) -> dict:
         if kind is not None:
             hidden[kind] = n
     (total,) = conn.execute(f"SELECT COUNT(*) FROM cars WHERE {visible}").fetchone()
-    return {"brands": brands, "models": models, "cities": cities, "hidden": hidden, "total": total}
+    (favs,) = conn.execute(
+        f"SELECT COUNT(*) FROM cars WHERE {visible} AND user_status='favourite'"
+    ).fetchone()
+    return {"brands": brands, "models": models, "cities": cities, "hidden": hidden, "total": total,
+            "favourites": favs}
 
 
 def get_car(conn: sqlite3.Connection, car_id: int) -> CarRow | None:

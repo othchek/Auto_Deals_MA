@@ -239,7 +239,9 @@ def test_facets_counts_hidden_kinds(conn):
         car("4", brand="Dacia", model="Duster", title="Location voiture Dacia Duster", city="Fès"),
         car("5", brand="Renault", title="Clio pour pièces"),
     ], T0)
+    storage.set_user_status(conn, storage.query(conn, CarFilter(brand="Peugeot"))[0].id, "favourite")
     f = storage.facets(conn)
+    assert f["favourites"] == 1
     assert f["hidden"] == {"not_interested": 0, "rental": 1, "damaged": 1, "stale": 0}
     assert f["total"] == 3
     assert f["brands"] == {"Dacia": 2, "Peugeot": 1}
