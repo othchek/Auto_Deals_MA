@@ -337,3 +337,27 @@ def test_http_error_status_is_error(monkeypatch):
     )
     result = AvitoScraper(sleep=lambda s: None, max_pages=1).scrape("casablanca")
     assert result.status == "error" and "503" in result.error
+
+
+def test_unknown_city_redirected_to_all_of_morocco_is_error(monkeypatch):
+    # Avito answers an unknown city slug with a redirect to /fr/maroc/..., i.e. ads from everywhere.
+    from autodeals.scrapers import avito
+
+    def handler(request):
+        if "/fr/maroc/" in request.url.path:
+            return httpx.Response(200, text=SEARCH)
+        return httpx.Response(302, headers={"Location": "https://www.avito.ma/fr/maroc/voitures-%C3%A0_vendre"})
+
+    monkeypatch.setattr(
+        avito, "_client",
+        lambda: httpx.Client(transport=httpx.MockTransport(handler), follow_redirects=True),
+    )
+    result = AvitoScraper(sleep=lambda s: None, max_pages=1).scrape("fkih_ben_salah")
+    assert result.status == "error" and result.cars == []
+    assert "fkih_ben_salah" in result.error and "maroc" in result.error
+
+
+def test_new_cities_are_configured():
+    from autodeals import config
+
+    assert {"khouribga", "beni_mellal", "fquih_ben_saleh"} <= set(config.AVITO_CITIES)

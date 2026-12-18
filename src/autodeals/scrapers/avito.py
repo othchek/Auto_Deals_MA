@@ -19,6 +19,7 @@ import time
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -316,6 +317,18 @@ def parse_detail(html: str, car: RawCar) -> RawCar:
 
 # ---------- scraper ----------
 
+def _check_same_city(asked: str, final: str) -> None:
+    """Avito answers an unknown city slug with a redirect to /fr/maroc/... (ads from everywhere).
+    Raise instead of storing those under the wrong city."""
+    if "/voitures" not in asked:
+        return
+    want = urlsplit(asked).path.split("/")[2:3]
+    got = urlsplit(final).path.split("/")[2:3]
+    if want != got:
+        raise ValueError(f"Avito redirected city {want[0] if want else '?'!r} to {got[0] if got else '?'!r}: "
+                         "check the slug in config.AVITO_CITIES")
+
+
 def _client() -> httpx.Client:
     return httpx.Client(
         headers={"User-Agent": USER_AGENT, "Accept-Language": "fr-FR,fr;q=0.9"},
@@ -352,6 +365,7 @@ class AvitoScraper:
             self._http = _client()
         r = self._http.get(url)
         r.raise_for_status()
+        _check_same_city(url, str(r.url))
         return r.text
 
     def scrape(self, city: str) -> ScrapeResult:

@@ -13,6 +13,8 @@ PORT = 8766  # apartment-hunter uses 8765; both can run side by side
 AVITO_CITIES: tuple[str, ...] = (
     "casablanca", "rabat", "marrakech", "tanger", "agadir", "fes", "meknes", "kenitra",
     "tetouan", "oujda", "mohammedia", "sale", "temara", "el_jadida",
+    # Avito spells it fquih_ben_saleh; other spellings silently fall back to all of Morocco
+    "khouribga", "beni_mellal", "fquih_ben_saleh",
 )
 AVITO_MAX_PAGES = 5  # search pages per city per run (newest first), ~170 ads: a day of Casablanca
 

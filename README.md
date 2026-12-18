@@ -8,8 +8,8 @@ Looking for a used car in Morocco usually means checking Avito and Facebook Mark
 city by city, scrolling past the same ads, rentals and wrecks. Auto Deals MA does that checking for you.
 
 - **It collects the ads.** A small program runs on your computer and reads the newest car ads on Avito
-  (14 cities: Casablanca, Rabat, Marrakech, Tanger, Agadir, Fès, Meknès, Kénitra, Tétouan, Oujda,
-  Mohammedia, Salé, Témara, El Jadida) and on Facebook Marketplace (6 cities), a few times a day.
+  (17 cities: Casablanca, Rabat, Marrakech, Tanger, Agadir, Fès, Meknès, Kénitra, Tétouan, Oujda,
+  Mohammedia, Salé, Témara, El Jadida, Khouribga, Béni Mellal, Fquih Ben Saleh) and on Facebook Marketplace (6 cities), a few times a day.
 - **It puts them on one page** in your browser: photo, price, year, mileage, fuel, gearbox, city, and a
   link to the original ad. You filter by brand, model, year, price, mileage, city, fuel and gearbox, and
   sort by newest, price, mileage or year.
