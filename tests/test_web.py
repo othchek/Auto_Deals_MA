@@ -193,3 +193,13 @@ def test_api_status(client, db):
     assert run == {"source": "avito", "city_slug": "casablanca", "started_at": t.isoformat(),
                    "finished_at": t.isoformat(), "status": "ok", "error": None, "n_seen": 2}
     assert "facebook_blocked" in s
+
+
+def test_api_returns_every_matching_car_not_just_500(tmp_path):
+    path = tmp_path / "many.db"
+    conn = storage.connect(path)
+    storage.upsert_cars(conn, [car(f"c{i}", f"Dacia Logan {i}", 50000 + i) for i in range(1200)], NOW)
+    conn.close()
+    r = TestClient(create_app(path)).get("/api/cars")
+    assert r.status_code == 200
+    assert r.json()["count"] == 1200 and len(r.json()["cars"]) == 1200

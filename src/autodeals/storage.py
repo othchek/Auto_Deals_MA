@@ -279,7 +279,7 @@ def last_runs(conn: sqlite3.Connection) -> list[dict]:
     ]
 
 
-def query(conn: sqlite3.Connection, f: CarFilter, limit: int = 500) -> list[CarRow]:
+def query(conn: sqlite3.Connection, f: CarFilter, limit: int | None = None) -> list[CarRow]:
     """Cars matching `f`. Unknown year / mileage never exclude a car; a price filter excludes unknown prices.
     Raises ValueError on an unknown `sort` or `show`."""
     if f.sort not in _ORDER_BY:
@@ -321,7 +321,7 @@ def query(conn: sqlite3.Connection, f: CarFilter, limit: int = 500) -> list[CarR
     if f.favourites_only:
         where.append("user_status = 'favourite'")
     sql = f"SELECT * FROM cars WHERE {' AND '.join(where)} ORDER BY {_ORDER_BY[f.sort]} LIMIT ?"
-    return [_row(r) for r in conn.execute(sql, (*args, limit))]
+    return [_row(r) for r in conn.execute(sql, (*args, -1 if limit is None else limit))]  # -1: no limit
 
 
 def facets(conn: sqlite3.Connection) -> dict:

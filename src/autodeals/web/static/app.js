@@ -204,6 +204,31 @@
     }));
   }
 
+  // All matching cars come back at once (counts stay exact); cards are drawn in batches as you scroll.
+  const BATCH = 120;
+  let pending = [];
+  let drawn = 0;
+  const more = document.createElement("div");
+  more.className = "grid-sentinel";
+  more.setAttribute("aria-hidden", "true");
+  const moreObserver = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) drawMore();
+  }, { rootMargin: "1200px 0px" });
+  function drawMore() {
+    const next = pending.slice(drawn, drawn + BATCH);
+    grid.append(...next.map((x, i) => card(x, i)));
+    drawn += next.length;
+    if (drawn >= pending.length) { moreObserver.unobserve(more); more.remove(); }
+    else grid.after(more);
+  }
+  function renderCards(cars) {
+    pending = cars;
+    drawn = 0;
+    grid.replaceChildren();
+    drawMore();
+    if (drawn < pending.length) moreObserver.observe(more);
+  }
+
   async function getJSON(url) {
     const r = await fetch(url);
     if (!r.ok) {
@@ -262,7 +287,6 @@
     if (view === "main") parts.push(fresh ? `${fresh} new in the last 24 h` : "Nothing new in the last 24 h");
     parts.push(SORT_NOTES[state.sort] || "");
     if (state.sort.startsWith("price")) parts.push(`no price or under ${fmt(PRICE_FLOOR)} MAD last`);
-    if (data.count >= 500) parts.push("showing the first 500, narrow the filters to see more");
     $("#result-sub").textContent = view === "hidden" ? `${KIND_NOTES[state.show]} · ${parts.join(" · ")}` : parts.filter(Boolean).join(" · ");
 
     const empty = cars.length === 0;
@@ -275,7 +299,7 @@
         : "Try a wider price or year range, or another brand.";
       $("#empty-reset").hidden = nothingYet;
     }
-    grid.replaceChildren(...cars.map((x, i) => card(x, i)));
+    renderCards(cars);
     grid.setAttribute("aria-busy", "false");
     markZeroCounts();
   }
