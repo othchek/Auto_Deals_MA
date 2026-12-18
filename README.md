@@ -2,6 +2,28 @@
 
 Car ads from **Avito.ma** and **Facebook Marketplace** in one list you can filter, on your own computer.
 
+## What it does
+
+Looking for a used car in Morocco usually means checking Avito and Facebook Marketplace every day,
+city by city, scrolling past the same ads, rentals and wrecks. Auto Deals MA does that checking for you.
+
+- **It collects the ads.** A small program runs on your computer and reads the newest car ads on Avito
+  (14 cities: Casablanca, Rabat, Marrakech, Tanger, Agadir, Fès, Meknès, Kénitra, Tétouan, Oujda,
+  Mohammedia, Salé, Témara, El Jadida) and on Facebook Marketplace (6 cities), a few times a day.
+- **It puts them on one page** in your browser: photo, price, year, mileage, fuel, gearbox, city, and a
+  link to the original ad. You filter by brand, model, year, price, mileage, city, fuel and gearbox, and
+  sort by newest, price, mileage or year.
+- **It remembers.** You see which ads are new since yesterday and which ones dropped their price
+  (with how much). You can save favourites, add notes, and dismiss cars you don't want to see again.
+- **It hides the noise**, without deleting it: rentals and chauffeur services, damaged cars and cars sold
+  for parts, motorcycles and trucks, and ads that were removed. Each group is one click away in the
+  sidebar in case something was hidden by mistake.
+
+What it does **not** do: it doesn't buy, contact sellers or post anything, it doesn't tell you whether a
+price is good, and it only sees what is public on Avito and what your own Facebook account can see.
+Everything stays on your computer: the ads it collected, your notes, and your Facebook login.
+It keeps its traffic low (a few pages per city, with pauses) so it behaves like a person browsing.
+
 ## Install (once)
 
 1. Install **uv**:
