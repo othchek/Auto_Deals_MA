@@ -2,9 +2,7 @@
 
 Scrapes car ads from Avito.ma and Facebook Marketplace into SQLite and shows them as a filtered list on a local page (http://127.0.0.1:8766). No price model, no deal score.
 
-- Spec: `docs/superpowers/specs/2026-11-30-simple-scraper-design.md`
-- Plan: `docs/superpowers/plans/2026-12-18-simple-scraper.md`. Track S is scrapers, track B is brains.
-- Reference to imitate (never import): `~/Projects/apartment-hunter`.
+- Built in the style of apartment-hunter (a sibling project for apartment rentals).
 
 ## Commands
 

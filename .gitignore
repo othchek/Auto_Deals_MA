@@ -37,3 +37,7 @@ data/
 browser-profile/
 tests/fixtures/**/raw_*
 claude-memory.txt
+
+# Local only: Claude Code settings and planning docs
+.claude/
+docs/superpowers/
