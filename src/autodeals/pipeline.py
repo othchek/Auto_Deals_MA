@@ -65,7 +65,7 @@ def facebook_allowed(conn, now: datetime, profile_dir: Path | None = None) -> tu
     last = storage.last_attempt(conn, "facebook")
     if last is not None and now - last < config.FACEBOOK_MIN_GAP:
         again = last + config.FACEBOOK_MIN_GAP
-        return False, (f"Facebook last ran at {last:%H:%M}; to stay polite it is allowed again at "
+        return False, (f"Facebook last ran at {last:%H:%M}. To keep traffic low, the next run is allowed at "
                        f"{again:%H:%M}")
     return True, None
 

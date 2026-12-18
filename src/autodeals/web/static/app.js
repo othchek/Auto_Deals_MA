@@ -16,7 +16,7 @@
   const KIND_NOTES = {
     not_interested: "Cars you dismissed. Click the crossed eye on a card to bring it back.",
     rental: "Rental, chauffeur or service ads, not cars for sale.",
-    not_a_car: "Motorcycles, scooters, quads, trucks and trailers that slipped past the car filter.",
+    not_a_car: "Motorcycles, scooters, quads, trucks and trailers. Facebook's car filter lets some through.",
     damaged: "Wrecks, accident-damaged cars and cars sold for parts.",
     stale: "Not seen in the last 3 successful scrapes of their city. Probably sold or removed.",
   };
@@ -27,7 +27,7 @@
     mileage_asc: "lowest mileage first", year_desc: "most recent year first",
   };
   const SOURCES = ["avito", "facebook"];
-  const SOURCE_LABELS = { avito: "Avito", facebook: "Marketplace" };
+  const SOURCE_LABELS = { avito: "Avito", facebook: "Facebook" };
   const SORTS = BOOT.sorts || Object.keys(SORT_NOTES);
 
   // ---- state <-> URL ----
@@ -295,7 +295,7 @@
       const nothingYet = (facets.total || 0) === 0 && view === "main" && !activeFilterCount();
       $("#empty-title").textContent = nothingYet ? "No cars yet" : "Nothing matches these filters";
       $("#empty-text").textContent = nothingYet
-        ? "Press Refresh now, or run uv run autodeals scrape, to fetch the first ads."
+        ? "The first scrape starts on its own within a minute. Cars appear here as each city finishes."
         : "Try a wider price or year range, or another brand.";
       $("#empty-reset").hidden = nothingYet;
     }
@@ -617,7 +617,7 @@
       const line = SOURCES.filter((src) => sum[src]).map((src) => `${SOURCE_LABELS[src]} ${ago(sum[src].latest)}`);
       const lastRun = $("#last-run");
       lastRun.textContent = s.running ? "Scraping now…" : line.length ? `Last scrape: ${line.join(" · ")}` : "Never scraped yet";
-      lastRun.title = s.facebook_blocked ? `Marketplace: ${s.facebook_blocked}` : "";
+      lastRun.title = s.facebook_blocked ? s.facebook_blocked : "";
       return s;
     } catch { return null; }
   }
@@ -667,9 +667,9 @@
     }
     if (res.avito === "busy") toast("A scrape is already running");
     else {
-      const fb = res.facebook === "started" ? "Avito and Marketplace" : "Avito";
+      const fb = res.facebook === "started" ? "Avito and Facebook" : "Avito";
       toast(`Scraping ${fb}. New cars appear here as each city finishes.`);
-      if (res.facebook !== "started") setTimeout(() => toast(`Marketplace skipped: ${res.facebook}`, { ms: 7000 }), 400);
+      if (res.facebook !== "started") setTimeout(() => toast(`Facebook skipped. ${res.facebook}`, { ms: 7000 }), 400);
     }
     await loadStatus();
     pollUntilDone();
