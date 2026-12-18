@@ -9,12 +9,14 @@
   const KIND_LABELS = {
     not_interested: "Not interested",
     rental: "Rentals & services",
+    not_a_car: "Motorcycles & trucks",
     damaged: "Damaged / for parts",
     stale: "No longer listed",
   };
   const KIND_NOTES = {
     not_interested: "Cars you dismissed. Click the crossed eye on a card to bring it back.",
     rental: "Rental, chauffeur or service ads, not cars for sale.",
+    not_a_car: "Motorcycles, scooters, quads, trucks and trailers that slipped past the car filter.",
     damaged: "Wrecks, accident-damaged cars and cars sold for parts.",
     stale: "Not seen in the last 3 successful scrapes of their city. Probably sold or removed.",
   };

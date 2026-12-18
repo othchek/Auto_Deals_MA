@@ -19,8 +19,9 @@ BODY_TYPES: tuple[str, ...] = ("sedan", "hatchback", "suv", "coupe", "convertibl
 
 # Why a listing is hidden, in precedence order (see CarRow.hidden_kind).
 #   not_interested: the user said so; rental: rental / chauffeur / service ad, not a car for sale;
+#   not_a_car: motorcycle, scooter, quad, truck, trailer;
 #   damaged: accidenté / pour pièces / épave; stale: not seen in the last few successful runs.
-HIDDEN_KINDS: tuple[str, ...] = ("not_interested", "rental", "damaged", "stale")
+HIDDEN_KINDS: tuple[str, ...] = ("not_interested", "rental", "not_a_car", "damaged", "stale")
 
 UserStatus = Literal["favourite", "not_interested"]
 USER_STATUSES: tuple[str, ...] = ("favourite", "not_interested")
@@ -51,7 +52,7 @@ class RawCar:
     city: str | None = None  # city as the ad states it ("Casablanca")
     photos: list[str] = field(default_factory=list)
     posted_at: datetime | None = None
-    hidden_reason: str | None = None  # "rental" | "damaged" | None, set by classify.hidden_reason
+    hidden_reason: str | None = None  # "rental" | "not_a_car" | "damaged" | None, set by classify
 
 
 @dataclass

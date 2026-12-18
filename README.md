@@ -40,6 +40,8 @@ Ads with no price or under 5 000 MAD are kept but sorted last when sorting by pr
 Some ads are hidden by default, each kind one click away in the sidebar:
 
 - **Rentals & services**: rental, chauffeur or service ads, not cars for sale
+- **Motorcycles & trucks**: motorcycles, scooters, quads, trucks and trailers that slip past
+  Facebook's car filter (family vans like Dokker or Kangoo stay visible)
 - **Damaged / for parts**: accidentée, pour pièces, épave, en panne (ads that *deny* damage, like
   "jamais accidentée", stay visible)
 - **No longer listed**: not seen in the last 3 successful scrapes of its city

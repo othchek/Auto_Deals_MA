@@ -129,15 +129,17 @@ def test_hidden_kind_precedence(conn):
         car("ni", title="Location voiture pas cher"),     # rental + not_interested -> not_interested
         car("re", title="Location voiture avec chauffeur", description="accidentée"),  # rental beats damaged
         car("da", title="Clio accidentée"),               # damaged (+ stale) -> damaged
+        car("mo", title="Moto Yamaha accidentée"),         # not_a_car beats damaged
         car("st", title="Clio 4"),                         # stale
         car("ok", title="Clio 5"),
     ], T0)
     for i in range(3):
-        ok_run(conn, ["ni", "re", "ok"], T0 + timedelta(hours=i))
+        ok_run(conn, ["ni", "re", "mo", "ok"], T0 + timedelta(hours=i))
     ni = storage.query(conn, CarFilter(show="rental"))
     storage.set_user_status(conn, next(r.id for r in ni if r.source_id == "ni"), "not_interested")
     got = {k: [r.source_id for r in storage.query(conn, CarFilter(show=k))] for k in HIDDEN_KINDS}
-    assert got == {"not_interested": ["ni"], "rental": ["re"], "damaged": ["da"], "stale": ["st"]}
+    assert got == {"not_interested": ["ni"], "rental": ["re"], "not_a_car": ["mo"], "damaged": ["da"],
+                   "stale": ["st"]}
     assert list(by_sid(conn)) == ["ok"]
     for k, ids in got.items():
         assert all(r.hidden_kind == k for r in storage.query(conn, CarFilter(show=k)))
@@ -242,7 +244,7 @@ def test_facets_counts_hidden_kinds(conn):
     storage.set_user_status(conn, storage.query(conn, CarFilter(brand="Peugeot"))[0].id, "favourite")
     f = storage.facets(conn)
     assert f["favourites"] == 1
-    assert f["hidden"] == {"not_interested": 0, "rental": 1, "damaged": 1, "stale": 0}
+    assert f["hidden"] == {"not_interested": 0, "rental": 1, "not_a_car": 0, "damaged": 1, "stale": 0}
     assert f["total"] == 3
     assert f["brands"] == {"Dacia": 2, "Peugeot": 1}
     assert f["models"] == {"Dacia": ["Logan", "Sandero"], "Peugeot": ["208"]}

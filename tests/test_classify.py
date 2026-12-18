@@ -19,3 +19,25 @@ def test_damaged_cars_are_hidden_as_damaged():
 
 def test_normal_sale_is_visible():
     assert hidden_reason(_car("Dacia Logan 2016 diesel", "Très propre, première main")) is None
+
+
+def test_motorcycles_and_trucks_are_hidden_as_not_a_car():
+    for title in (
+        "Yamaha r7 Conteur TFt replace",       # real Facebook ad, Dec 2026
+        "Express frigo model 2022 casa négatif",  # real Facebook ad: refrigerated utility van
+        "Moto Kawasaki Z900 2021",
+        "Scooter Vespa Primavera",
+        "Yamaha TMAX 560",
+        "Quad 450 cc",
+        "Camion Isuzu NPR 2015",
+        "Tracteur agricole Massey Ferguson",
+        "Remorque 2 essieux",
+        "دراجة نارية",
+    ):
+        assert hidden_reason(_car(title)) == "not_a_car", title
+
+
+def test_family_vans_and_normal_cars_stay_visible():
+    for title in ("Dacia Dokker 2020 diesel", "Renault Kangoo 1.5 dci", "Hyundai Staria 9 places",
+                  "Peugeot 208 GT line", "Mercedes Vito 2019", "Motor jdid Clio 4"):
+        assert hidden_reason(_car(title)) is None, title

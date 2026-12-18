@@ -153,7 +153,7 @@ def test_status_and_note_endpoints_roundtrip(client, db):
 
 def test_hidden_counts_in_facets(client):
     f = client.get("/api/facets").json()
-    assert f["hidden"] == {"not_interested": 0, "rental": 1, "damaged": 1, "stale": 0}
+    assert f["hidden"] == {"not_interested": 0, "rental": 1, "not_a_car": 0, "damaged": 1, "stale": 0}
     assert f["total"] == 4
     assert f["brands"] == {"Dacia": 2, "Peugeot": 1, "Renault": 1}
     assert f["models"]["Dacia"] == ["Logan", "Sandero"]
