@@ -1,0 +1,14 @@
+# Template: deploy/install.sh fills in @REPO@ and @UV@ and installs it as a systemd user unit.
+[Unit]
+Description=Auto Deals MA (car listings page and scheduled scrapes)
+
+[Service]
+Type=simple
+WorkingDirectory=@REPO@
+ExecStart=@UV@ run autodeals serve --port 8766
+Restart=on-failure
+RestartSec=30
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target
