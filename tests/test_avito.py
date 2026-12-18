@@ -234,10 +234,10 @@ def test_avito_empty_first_page_is_error_not_ok():
 
 def test_scrape_stops_paging_on_empty_page_and_respects_max_pages():
     fetch = FakeFetch(search_pages={p: _other_ads(p * 1000) for p in range(2, 10)})
-    s, _ = _scraper(fetch)  # default max_pages = config.AVITO_MAX_PAGES = 3
+    s, _ = _scraper(fetch)  # default max_pages = config.AVITO_MAX_PAGES = 5
     result = s.scrape("casablanca")
-    assert fetch.search_urls == [search_url("casablanca", p) for p in (1, 2, 3)]
-    assert result.status == "ok" and len(result.cars) == 3 * len(parse_search(SEARCH, "casablanca"))
+    assert fetch.search_urls == [search_url("casablanca", p) for p in range(1, 6)]
+    assert result.status == "ok" and len(result.cars) == 5 * len(parse_search(SEARCH, "casablanca"))
 
     fetch = FakeFetch(search_pages={2: EMPTY})
     s, _ = _scraper(fetch, max_pages=3)

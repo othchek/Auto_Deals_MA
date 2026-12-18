@@ -25,7 +25,10 @@ Car ads from **Avito.ma** and **Facebook Marketplace** in one list you can filte
 uv run autodeals serve
 ```
 
-Open **http://127.0.0.1:8766** in your browser and click **Refresh now** to get the first cars.
+Open **http://127.0.0.1:8766** in your browser. It starts fetching ads right away: the first cars
+appear within a few minutes. Everything is saved, so next time you start it you see what it already found
+while it fetches the new ads.
+
 Leave the terminal open: while it runs, it fetches new ads by itself (Avito every 6 hours, Facebook every 12 hours).
 Press `Ctrl+C` to stop it.
 

@@ -14,7 +14,7 @@ AVITO_CITIES: tuple[str, ...] = (
     "casablanca", "rabat", "marrakech", "tanger", "agadir", "fes", "meknes", "kenitra",
     "tetouan", "oujda", "mohammedia", "sale", "temara", "el_jadida",
 )
-AVITO_MAX_PAGES = 3  # search pages per city per run (newest first)
+AVITO_MAX_PAGES = 5  # search pages per city per run (newest first), ~170 ads: a day of Casablanca
 
 # Facebook Marketplace location slugs (a numeric location id also works in the same slot).
 FACEBOOK_CITIES: tuple[str, ...] = ("casablanca", "rabat", "marrakech", "tangier", "fes", "agadir")
