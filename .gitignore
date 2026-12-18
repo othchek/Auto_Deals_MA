@@ -10,8 +10,6 @@ venv/
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
-model_artifacts/*.joblib
-celerybeat-schedule*
 .coverage
 htmlcov/
 .DS_Store
@@ -33,3 +31,9 @@ yarn-error.log*
 *.sqlite
 *.sqlite3
 *.db
+
+# Auto Deals MA local state — never commit
+data/
+browser-profile/
+tests/fixtures/**/raw_*
+claude-memory.txt

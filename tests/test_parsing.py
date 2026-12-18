@@ -1,16 +1,5 @@
-"""Pure-function tests for scraper.utils.parsing.
-
-These need no DB and run in milliseconds. They guard the most fragile
-piece of the pipeline: text → typed fields. If these break, the ML model
-trains on garbage.
-"""
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from models.car import BodyType, Condition, FuelType, Transmission
-from scraper.utils.parsing import (
+"""Pure-function tests for autodeals.parsing: text -> typed values."""
+from autodeals.parsing import (
     looks_like_rental_or_service,
     normalize_city,
     parse_body_type,
@@ -77,42 +66,42 @@ def test_parse_brand_and_model():
 
 
 def test_parse_fuel():
-    assert parse_fuel("Renault Clio Diesel") == FuelType.DIESEL
-    assert parse_fuel("essence") == FuelType.GASOLINE
-    assert parse_fuel("Toyota Prius hybride") == FuelType.HYBRID
-    assert parse_fuel("Tesla électrique") == FuelType.ELECTRIC
-    assert parse_fuel("Dacia GPL") == FuelType.LPG
-    assert parse_fuel("dCi 90") == FuelType.DIESEL
+    assert parse_fuel("Renault Clio Diesel") == "diesel"
+    assert parse_fuel("essence") == "gasoline"
+    assert parse_fuel("Toyota Prius hybride") == "hybrid"
+    assert parse_fuel("Tesla électrique") == "electric"
+    assert parse_fuel("Dacia GPL") == "lpg"
+    assert parse_fuel("dCi 90") == "diesel"
     assert parse_fuel(None) is None
     assert parse_fuel("rouge") is None
 
 
 def test_parse_transmission():
-    assert parse_transmission("boîte automatique") == Transmission.AUTOMATIC
-    assert parse_transmission("manuelle") == Transmission.MANUAL
-    assert parse_transmission("DSG") == Transmission.AUTOMATIC
-    assert parse_transmission("BVM 6") == Transmission.MANUAL
+    assert parse_transmission("boîte automatique") == "automatic"
+    assert parse_transmission("manuelle") == "manual"
+    assert parse_transmission("DSG") == "automatic"
+    assert parse_transmission("BVM 6") == "manual"
     assert parse_transmission(None) is None
 
 
 def test_parse_body_type():
-    assert parse_body_type("SUV 4x4") == BodyType.SUV
-    assert parse_body_type("berline luxe") == BodyType.SEDAN
-    assert parse_body_type("citadine") == BodyType.HATCHBACK
-    assert parse_body_type("cabriolet") == BodyType.CONVERTIBLE
-    assert parse_body_type("break SW") == BodyType.WAGON
-    assert parse_body_type("pick up Hilux") == BodyType.PICKUP
-    assert parse_body_type("monospace 7 places") == BodyType.VAN
+    assert parse_body_type("SUV 4x4") == "suv"
+    assert parse_body_type("berline luxe") == "sedan"
+    assert parse_body_type("citadine") == "hatchback"
+    assert parse_body_type("cabriolet") == "convertible"
+    assert parse_body_type("break SW") == "wagon"
+    assert parse_body_type("pick up Hilux") == "pickup"
+    assert parse_body_type("monospace 7 places") == "van"
 
 
 def test_parse_condition():
-    assert parse_condition("BMW accidenté") == Condition.DAMAGED
-    assert parse_condition("voiture pour pièces") == Condition.DAMAGED
-    assert parse_condition("non roulant") == Condition.DAMAGED
-    assert parse_condition("voiture neuve") == Condition.NEW
-    assert parse_condition("0 km") == Condition.NEW
-    assert parse_condition("bon état") == Condition.USED
-    assert parse_condition(None) == Condition.USED
+    assert parse_condition("BMW accidenté") == "damaged"
+    assert parse_condition("voiture pour pièces") == "damaged"
+    assert parse_condition("non roulant") == "damaged"
+    assert parse_condition("voiture neuve") == "new"
+    assert parse_condition("0 km") == "new"
+    assert parse_condition("bon état") == "used"
+    assert parse_condition(None) == "used"
 
 
 def test_normalize_city():
@@ -134,19 +123,3 @@ def test_rental_filter():
     assert looks_like_rental_or_service("Renault Clio à vendre") is False
     assert looks_like_rental_or_service(None) is False
 
-
-if __name__ == "__main__":
-    import traceback
-    failed = 0
-    funcs = [obj for name, obj in list(globals().items())
-             if name.startswith("test_") and callable(obj)]
-    for fn in funcs:
-        try:
-            fn()
-            print(f"  ok  {fn.__name__}")
-        except Exception:
-            failed += 1
-            print(f"  FAIL  {fn.__name__}")
-            traceback.print_exc()
-    print(f"\n{len(funcs) - failed}/{len(funcs)} passed")
-    sys.exit(1 if failed else 0)

@@ -1,15 +1,12 @@
 """Parsing utilities for car listings.
 
-These functions are pure and testable — they take raw scraped strings
-(title, price text, mileage text, etc.) and return normalized values
-ready to drop into the Car model.
+Pure functions (ported from the old scraper/utils/parsing.py): raw scraped
+strings (title, price text, mileage text, ...) in, normalized values out.
 """
 from __future__ import annotations
 
 import re
 from datetime import datetime
-
-from models.car import BodyType, Condition, FuelType, Transmission
 
 # ---------- Price ----------
 
@@ -259,15 +256,15 @@ def parse_brand_and_model(title: str | None) -> tuple[str | None, str | None]:
 # ---------- Fuel ----------
 
 _FUEL_PATTERNS = [
-    (FuelType.DIESEL, [r"\bdiesel\b", r"\bgazole\b", r"\bdci\b", r"\bhdi\b", r"\btdi\b", r"\bcdi\b"]),
-    (FuelType.HYBRID, [r"\bhybride\b", r"\bhybrid\b"]),
-    (FuelType.ELECTRIC, [r"\bélectrique\b", r"\belectrique\b", r"\belectric\b", r"\bev\b"]),
-    (FuelType.LPG, [r"\bgpl\b", r"\blpg\b"]),
-    (FuelType.GASOLINE, [r"\bessence\b", r"\bgasoline\b", r"\bpetrol\b", r"\bbenzine\b"]),
+    ("diesel", [r"\bdiesel\b", r"\bgazole\b", r"\bdci\b", r"\bhdi\b", r"\btdi\b", r"\bcdi\b"]),
+    ("hybrid", [r"\bhybride\b", r"\bhybrid\b"]),
+    ("electric", [r"\bélectrique\b", r"\belectrique\b", r"\belectric\b", r"\bev\b"]),
+    ("lpg", [r"\bgpl\b", r"\blpg\b"]),
+    ("gasoline", [r"\bessence\b", r"\bgasoline\b", r"\bpetrol\b", r"\bbenzine\b"]),
 ]
 
 
-def parse_fuel(text: str | None) -> FuelType | None:
+def parse_fuel(text: str | None) -> str | None:
     if not text:
         return None
     lower = text.lower()
@@ -280,33 +277,33 @@ def parse_fuel(text: str | None) -> FuelType | None:
 
 # ---------- Transmission ----------
 
-def parse_transmission(text: str | None) -> Transmission | None:
+def parse_transmission(text: str | None) -> str | None:
     if not text:
         return None
     lower = text.lower()
     if re.search(r"\bautomatique\b|\bautomatic\b|\bauto\b|\bbva\b|\bdsg\b|\bcvt\b", lower):
-        return Transmission.AUTOMATIC
+        return "automatic"
     if re.search(r"\bmanuelle\b|\bmanual\b|\bbvm\b", lower):
-        return Transmission.MANUAL
+        return "manual"
     return None
 
 
 # ---------- Body type ----------
 
 _BODY_PATTERNS = [
-    (BodyType.SUV, [r"\bsuv\b", r"\b4x4\b", r"\bcrossover\b", r"\btout terrain\b"]),
-    (BodyType.SEDAN, [r"\bberline\b", r"\bsedan\b"]),
-    (BodyType.HATCHBACK, [r"\bcompacte\b", r"\bhatchback\b", r"\bcitadine\b"]),
-    (BodyType.COUPE, [r"\bcoupé\b", r"\bcoupe\b"]),
-    (BodyType.CONVERTIBLE, [r"\bcabriolet\b", r"\bconvertible\b", r"\broadster\b"]),
-    (BodyType.WAGON, [r"\bbreak\b", r"\bsw\b", r"\bestate\b", r"\bwagon\b", r"\btouring\b"]),
-    (BodyType.PICKUP, [r"\bpick\s?up\b", r"\bpickup\b"]),
-    (BodyType.VAN, [r"\bmonospace\b", r"\bvan\b", r"\bminivan\b", r"\bfourgonnette\b",
+    ("suv", [r"\bsuv\b", r"\b4x4\b", r"\bcrossover\b", r"\btout terrain\b"]),
+    ("sedan", [r"\bberline\b", r"\bsedan\b"]),
+    ("hatchback", [r"\bcompacte\b", r"\bhatchback\b", r"\bcitadine\b"]),
+    ("coupe", [r"\bcoupé\b", r"\bcoupe\b"]),
+    ("convertible", [r"\bcabriolet\b", r"\bconvertible\b", r"\broadster\b"]),
+    ("wagon", [r"\bbreak\b", r"\bsw\b", r"\bestate\b", r"\bwagon\b", r"\btouring\b"]),
+    ("pickup", [r"\bpick\s?up\b", r"\bpickup\b"]),
+    ("van", [r"\bmonospace\b", r"\bvan\b", r"\bminivan\b", r"\bfourgonnette\b",
                     r"\bfourgon\b", r"\butilitaire\b"]),
 ]
 
 
-def parse_body_type(text: str | None) -> BodyType | None:
+def parse_body_type(text: str | None) -> str | None:
     if not text:
         return None
     lower = text.lower()
@@ -328,14 +325,14 @@ DAMAGED_RE = re.compile(
 )
 
 
-def parse_condition(text: str | None) -> Condition:
+def parse_condition(text: str | None) -> str:
     if not text:
-        return Condition.USED
+        return "used"
     if DAMAGED_RE.search(text):
-        return Condition.DAMAGED
+        return "damaged"
     if re.search(r"\bneuve?\b|\bnew\b|0\s*km", text, re.IGNORECASE):
-        return Condition.NEW
-    return Condition.USED
+        return "new"
+    return "used"
 
 
 # ---------- City ----------
