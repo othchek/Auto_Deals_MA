@@ -41,3 +41,4 @@ claude-memory.txt
 # Local only: Claude Code settings and planning docs
 .claude/
 docs/superpowers/
+autodeals.command
