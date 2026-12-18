@@ -33,6 +33,9 @@ def test_motorcycles_and_trucks_are_hidden_as_not_a_car():
         "Tracteur agricole Massey Ferguson",
         "Remorque 2 essieux",
         "دراجة نارية",
+        "Sym sanphony S",                      # real Facebook ads, Dec 2026 (second look)
+        "Triporteur model 26 chhar 8 darb 3000 km",
+        "Massey Ferguson 275",
     ):
         assert hidden_reason(_car(title)) == "not_a_car", title
 
