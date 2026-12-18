@@ -92,6 +92,10 @@ def test_parse_search_without_marketplace_data_is_none():
         (["MAD95,000", "2015 Renault Clio", "Rabat, Morocco"], "2015 Renault Clio", 95000, "Rabat", None),
         (["Free", "MAD70,000", "Logan", "Casablanca, Morocco"], "Logan", 70000, "Casablanca", None),
         (["70 000 DH", "Golf 5", "Fès"], "Golf 5", 70000, "Fès", None),
+        # real vehicle cards (Dec 2026) carry no title at all: badge / price / location
+        (["Just listed", "MAD183,000", "Casablanca, Morocco"], "", 183000, "Casablanca", None),
+        (["MAD49,000", "Dar Ben Abdallah Ben Dehbi, Casablanca, Morocco"], "", 49000,
+         "Dar Ben Abdallah Ben Dehbi", None),
     ],
 )
 def test_dom_card_lines(lines, title, price, city, km):
@@ -265,10 +269,24 @@ def test_missing_profile_is_login_required_without_starting_a_browser(tmp_path, 
 
 # ---------- the real (Playwright) page source, with Playwright faked ----------
 
+class _FakeResponse:
+    def __init__(self, url, body):
+        self.url, self._body = url, body
+
+    def text(self):
+        return self._body
+
+
 class _FakePage:
-    def __init__(self, log, html=SEARCH, fail_goto=False):
+    def __init__(self, log, html=SEARCH, fail_goto=False, xhr=()):
         self.log, self.html, self.fail_goto, self.url = log, html, fail_goto, ""
         self.mouse = self
+        self.xhr = list(xhr)  # responses "arriving" on the first scroll
+        self.handlers = []
+
+    def on(self, event, fn):
+        assert event == "response"
+        self.handlers.append(fn)
 
     def goto(self, url, **kw):
         self.log.append(("goto", url))
@@ -278,6 +296,10 @@ class _FakePage:
 
     def wheel(self, *a):
         self.log.append("wheel")
+        for r in self.xhr:
+            for fn in self.handlers:
+                fn(r)
+        self.xhr = []
 
     def content(self):
         return self.html
@@ -374,3 +396,56 @@ def test_login_interactive_opens_visible_browser_and_waits_for_close(monkeypatch
     assert ("goto", "https://www.facebook.com/") in log
     assert ("wait", "close", 0) in log
     assert log[-1] == "pw.stop"
+
+
+# ---------- real-page behaviour (checked against live pages, Dec 2026) ----------
+
+_XHR_LISTING = (
+    '{"data":{"marketplace_search":{"feed_units":{"edges":[{"node":{"listing":{'
+    '"id":"1000000000000099","marketplace_listing_title":"Peugeot 208 2019 diesel",'
+    '"listing_price":{"amount":"115000.00","formatted_amount":"MAD115,000"},'
+    '"location":{"reverse_geocode":{"city_page":{"display_name":"Casablanca, Morocco"}}},'
+    '"is_sold":false,"custom_sub_titles_with_rendering_flags":[{"subtitle":""}]}}}]}}}}'
+)
+
+
+def test_listings_loaded_while_scrolling_are_read_from_graphql_responses(monkeypatch, tmp_path):
+    xhr = [
+        _FakeResponse("https://www.facebook.com/api/graphql/", _XHR_LISTING + "\r\n" + '{"extensions":{}}'),
+        _FakeResponse("https://www.facebook.com/ajax/bz", '{"marketplace": "ignored, not graphql"}'),
+        _FakeResponse("https://www.facebook.com/api/graphql/", "for (;;);not json"),
+    ]
+    _fake_playwright(monkeypatch, xhr=xhr)
+    s = FacebookScraper(profile_dir=tmp_path, max_details=0, sleep=lambda s: None)
+    cars = {c.source_id: c for c in s.scrape("casablanca").cars}
+    s.close()
+    assert VISIBLE_IDS <= set(cars)
+    p = cars["1000000000000099"]
+    assert (p.title, p.price_mad, p.year, p.brand, p.city) == (
+        "Peugeot 208 2019 diesel", 115000, 2019, "Peugeot", "Casablanca")
+
+
+def test_detail_visits_go_first_to_cars_missing_title_or_mileage():
+    search = SEARCH.replace(
+        "</body>",
+        '<a href="/marketplace/item/1000000000000098/"><span>Just listed</span><span>MAD60,000</span>'
+        "<span>Casablanca, Morocco</span></a></body>",
+    )
+    fb = FakeBrowser(pages={search_url("casablanca"): search})
+    s, _ = _scraper(fb, max_details=1)
+    s.scrape("casablanca")
+    assert [u.rstrip("/").split("/")[-1] for u in fb.detail_urls] == ["1000000000000098"]
+
+
+def test_item_text_fills_year_and_mileage_when_vehicle_fields_are_empty():
+    car = RawCar(source="facebook", source_id="1", city_slug="casablanca", url="u", title="")
+    car = fbmod._with_text_hints(
+        fbmod.replace(car, title="206 plus mazot", description="model 2013, 180 000 km, mazot")
+    )
+    assert (car.year, car.mileage_km, car.brand) == (2013, 180000, "Peugeot")
+
+
+def test_titles_are_one_line():
+    item = ITEM.replace("Dacia Logan 2016 diesel", "Dacia Logan 2016\\nkyna f casa")
+    car = parse_item(item, _base())
+    assert car.title == "Dacia Logan 2016 kyna f casa"

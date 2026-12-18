@@ -52,7 +52,9 @@ def parse_year(text: str | None) -> int | None:
 # Avito users write mileage in many forms:
 #   "150 000 km", "150000 km", "150K km", "150.000 km", "150,000 KM", "150tkm"
 _MILEAGE_RES = [
-    re.compile(r"(\d[\d\s.,]*)\s*k\s*m\b", re.IGNORECASE),
+    # one number, optionally with thousands separators ("180 000", "95.000"), so a preceding year
+    # ("2013, 180 000 km") is not glued onto it
+    re.compile(r"(?<!\d)(\d{1,3}(?:[\s.,\u00a0\u202f]\d{3})+|\d+)\s*k\s*m\b", re.IGNORECASE),
     re.compile(r"(\d{2,3})\s*[Kk]\s*km\b"),
 ]
 

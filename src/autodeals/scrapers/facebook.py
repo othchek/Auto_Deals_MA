@@ -8,9 +8,14 @@ Data sources inside a page (best knowledge, to verify against a real page):
   `marketplace_product_details_page.target` with `redacted_description.text`, `vehicle_odometer_data`
   {value, unit: KILOMETERS|MILES}, `vehicle_transmission_type`, `vehicle_fuel_type`,
   `vehicle_exterior_color`, `vehicle_make_display_name`, `vehicle_model_display_name`, `listing_photos`.
-- Results loaded by scrolling arrive via XHR, so only the DOM has them: item cards are
-  `<a href="/marketplace/item/<id>/...">` with text lines
+- Results loaded by scrolling arrive as `/api/graphql/` responses. The real page source captures
+  them and appends each JSON document to the page as another application/json script, so they
+  parse like the preloads.
+- DOM cards `<a href="/marketplace/item/<id>/...">` are a last resort. Real vehicle cards (checked
+  Dec 2026) carry only `[badge] / price / location`, no title; older layouts had
   `[badge] / price / [old price] / title / location / [mileage]`.
+- Checked Dec 2026: the mileage subtitle is usually empty and the item page's vehicle_* fields are
+  often null (sellers list cars as general items), so year and mileage often come from the text.
 
 Never automates the login: `login_interactive` opens a visible browser and the user logs in by hand.
 """
@@ -75,6 +80,23 @@ def _tag_final_url(html: str, url: str) -> str:
     return f"<!-- autodeals-final-url: {url} -->\n{html}"
 
 
+def _append_xhr(html: str, bodies: list[str]) -> str:
+    """Append each JSON document of the captured GraphQL bodies (one per line) as a JSON script."""
+    extra = []
+    for body in bodies:
+        for line in body.splitlines():
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                doc = json.loads(line)
+            except ValueError:
+                continue
+            text = json.dumps(doc, ensure_ascii=False).replace("</", "<\\/")
+            extra.append(f'<script type="application/json" data-autodeals-xhr="1">{text}</script>')
+    return html + "\n".join(extra)
+
+
 def _start_playwright():
     from playwright.sync_api import sync_playwright
 
@@ -90,6 +112,11 @@ class _PlaywrightSource:
         self._pw = None
         self._ctx = None
         self._page = None
+        self._responses: list = []
+
+    def _on_response(self, response) -> None:
+        if "/api/graphql" in (response.url or ""):
+            self._responses.append(response)
 
     def _start(self) -> None:
         self._pw = _start_playwright()
@@ -102,16 +129,25 @@ class _PlaywrightSource:
             self._pw = None
             raise
         self._page = self._ctx.pages[0] if self._ctx.pages else self._ctx.new_page()
+        self._page.on("response", self._on_response)
 
     def get(self, url: str, scrolls: int = 0) -> str:
         if self._page is None:
             self._start()
+        self._responses = []
         self._page.goto(url, wait_until="domcontentloaded", timeout=45_000)
         self.sleep(random.uniform(3, 5))
         for _ in range(scrolls):
             self._page.mouse.wheel(0, random.randint(1800, 3000))
             self.sleep(random.uniform(2, 4))
-        return _tag_final_url(self._page.content(), self._page.url)
+        bodies = []
+        for r in self._responses:  # read after scrolling, not inside the event handler
+            try:
+                bodies.append(r.text())
+            except Exception as e:
+                log.debug("could not read a GraphQL response: %s", e)
+        self._responses = []
+        return _tag_final_url(_append_xhr(self._page.content(), bodies), self._page.url)
 
     def close(self) -> None:
         ctx, pw = self._ctx, self._pw
@@ -270,13 +306,18 @@ def _with_text_hints(car: RawCar, extra_title: str | None = None) -> RawCar:
         model = model or m
     return replace(
         car,
-        year=car.year or parsing.parse_year(title_blob),
+        year=car.year or parsing.parse_year(title_blob) or parsing.parse_year(car.description),
+        mileage_km=car.mileage_km if car.mileage_km is not None else parsing.parse_mileage(blob),
         brand=brand,
         model=model,
         fuel=car.fuel or parsing.parse_fuel(blob),
         transmission=car.transmission or parsing.parse_transmission(blob),
         body_type=car.body_type or parsing.parse_body_type(title_blob),
     )
+
+
+def _one_line(text: str | None) -> str:
+    return " ".join((text or "").split())
 
 
 def _from_json(d: dict, city_slug: str) -> RawCar:
@@ -286,7 +327,7 @@ def _from_json(d: dict, city_slug: str) -> RawCar:
         source_id=str(d["id"]),
         city_slug=city_slug,
         url=ITEM_URL.format(d["id"]),
-        title=(d.get("marketplace_listing_title") or d.get("custom_title") or "").strip(),
+        title=_one_line(d.get("marketplace_listing_title") or d.get("custom_title")),
         price_mad=_price(d),
         mileage_km=_subtitle_mileage(d),
         city=_city(d),
@@ -313,8 +354,12 @@ def _from_card(item_id: str, lines: list[str], img: str | None, city_slug: str) 
         mileage = _mileage_text(lines.pop())
     if not lines:
         return None
-    title = " ".join(lines[:-1]) if len(lines) > 1 else lines[0]
-    city = parsing.normalize_city(lines[-1].split(",")[0]) if len(lines) > 1 else None
+    if len(lines) == 1 and price is not None:  # real vehicle cards: price then location, no title
+        title, location = "", lines[0]
+    else:
+        title = " ".join(lines[:-1]) if len(lines) > 1 else lines[0]
+        location = lines[-1] if len(lines) > 1 else None
+    city = parsing.normalize_city(location.split(",")[0]) if location else None
     car = RawCar(
         source="facebook",
         source_id=item_id,
@@ -398,7 +443,7 @@ def parse_item(html: str, car: RawCar) -> RawCar:
     photos = [u for ph in d.get("listing_photos") or [] if (u := ((ph or {}).get("image") or {}).get("uri"))]
     updated = replace(
         car,
-        title=(d.get("marketplace_listing_title") or car.title).strip(),
+        title=_one_line(d.get("marketplace_listing_title")) or car.title,
         description=((d.get("redacted_description") or {}).get("text") or car.description),
         price_mad=_price(d) or car.price_mad,
         mileage_km=_odometer_km(d) if _odometer_km(d) is not None else car.mileage_km,
@@ -470,7 +515,10 @@ class FacebookScraper:
                 return ScrapeResult([], "error", f"Facebook search page {what} ({url})")
             found = {c.source_id: c for c in cars}
             share = min(self.per_area or self.max_details, self.max_details - self.details_used)
-            todo = [c for c in found.values() if c.source_id not in self.known_ids][: max(0, share)]
+            new = [c for c in found.values() if c.source_id not in self.known_ids]
+            # cards with no title (real vehicle cards) or no mileage gain most from their item page
+            new.sort(key=lambda c: (bool(c.title), c.mileage_km is not None))
+            todo = new[: max(0, share)]
             for c in todo:
                 self.details_used += 1
                 html = self._get(c.url)

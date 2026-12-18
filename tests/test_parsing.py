@@ -146,3 +146,9 @@ def test_rental_filter():
 def test_parse_condition_mileage_ending_in_zero_is_not_new():
     assert parse_condition("Audi Q3 2019, 150 000 km") == "used"
     assert parse_condition("Kia Picanto 0km") == "new"
+
+
+def test_parse_mileage_in_running_text():
+    assert parse_mileage("model 2013, 180 000 km, mazot") == 180000
+    assert parse_mileage("Clio 4 2017 - 95.000 km - diesel") == 95000
+    assert parse_mileage("année 2019 kilométrage 120000km") == 120000
