@@ -338,8 +338,10 @@
     const img = $("img", media);
     for (const a of [media, $(".title", el), $(".open-ad", el)]) if (c.http_url) a.href = c.http_url;
     if (!c.http_url) $(".open-ad", el).hidden = true;
-    $(".title", el).textContent = c.title;
-    $(".title", el).title = c.title;
+    // real Facebook vehicle cards carry no title until the ad page is read
+    const title = c.title || [c.brand, c.model, c.year].filter(Boolean).join(" ") || "Untitled ad";
+    $(".title", el).textContent = title;
+    $(".title", el).title = title;
     const photos = c.photos || [];
     let idx = 0;
     const show = (n) => {
