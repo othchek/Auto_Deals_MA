@@ -109,6 +109,14 @@ def test_parse_search_card_values():
     assert cars["59111218"].fuel == "gasoline"
 
 
+def test_city_names_are_normalised_like_facebook():
+    def edit(data):
+        _details(data)[0]["location"]["city"]["name"] = "Temara"
+
+    car = parse_search(_edit_next_data(SEARCH, edit), "temara")[0]
+    assert car.city == "Témara"  # Facebook / parsing.normalize_city spelling
+
+
 def test_avito_price_on_request_is_none():
     cars = {c.source_id: c for c in parse_search(SEARCH, "casablanca")}
     rs6 = cars["59111218"]  # "Prix non spécifié": price is {} in the JSON

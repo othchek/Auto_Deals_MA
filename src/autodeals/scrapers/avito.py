@@ -155,10 +155,10 @@ def _photos(ad: dict) -> list[str]:
 
 
 def _city(ad: dict) -> str | None:
+    """City as the ad states it, spelled like the Facebook scraper spells it (parsing.normalize_city)."""
     loc = ad.get("location")
-    if isinstance(loc, str):
-        return loc or None
-    return ((loc or {}).get("city") or {}).get("name")
+    name = loc if isinstance(loc, str) else ((loc or {}).get("city") or {}).get("name")
+    return parsing.normalize_city(name) if name else None
 
 
 def _price(ad: dict) -> int | None:
@@ -233,7 +233,7 @@ def _from_card(item_id: str, href: str, lines: list[str], img: str | None, city_
         mileage = 0
     rest = " ".join(lines[1:])
     ago = next((i for i, x in enumerate(lines) if x.lower().startswith("il y a")), None)
-    city = lines[ago - 1] if ago and ago >= 2 else None
+    city = parsing.normalize_city(lines[ago - 1]) if ago and ago >= 2 else None
     brand, model = parsing.parse_brand_and_model(title)
     return RawCar(
         source="avito",
