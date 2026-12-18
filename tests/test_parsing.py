@@ -104,6 +104,24 @@ def test_parse_condition():
     assert parse_condition(None) == "used"
 
 
+def test_parse_condition_ignores_denied_damage():
+    # Real Avito wording: sellers saying the car was NEVER damaged.
+    for text in (
+        "Clio 4 jamais accidentée, peinture originale",
+        "Reprise de votre ancien véhicule (sous réserve qu'il n'ait jamais été accidenté).",
+        "expertisée et ne présente pas d'accident ni de blocage administratif",
+        "Expertisé sur 150 points de contrôle : ni accident, ni blocage administratif",
+        "ne fait objet d’aucun accident ou opposition",
+        "✅ Aucun accident",
+        "voiture sans accident",
+        "non accidentée",
+    ):
+        assert parse_condition(text) == "used", text
+    # A denial elsewhere doesn't cancel a real one.
+    text = "jamais accidentée avant. Maintenant accidentée à l'avant, pour pièces"
+    assert parse_condition(text) == "damaged"
+
+
 def test_normalize_city():
     assert normalize_city("casablanca") == "Casablanca"
     assert normalize_city("Casa") == "Casablanca"

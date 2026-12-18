@@ -316,19 +316,28 @@ def parse_body_type(text: str | None) -> str | None:
 
 # ---------- Condition ----------
 
-# Anything matching damaged-car language must NEVER train the price model —
-# a wrecked Audi A4 selling for 30K MAD will pull predictions wildly down.
+# Wrecks, parts cars and broken-down cars are hidden by default.
 DAMAGED_RE = re.compile(
     r"(accidenté|accidente|accident\b|carte\s*grise\s*pour|pour\s*pi[èe]ces|"
-    r"non\s*roulant|hs\b|epave|épave|en\s*panne)",
+    r"non\s*roulant|\bhs\b|epave|épave|en\s*panne)",
     re.IGNORECASE,
 )
+# Sellers often deny damage ("jamais accidentée", "ne présente pas d'accident", "aucun accident").
+# A match is a denial when its clause, up to ~40 chars back, holds one of these words.
+_NEGATION_RE = re.compile(r"\b(jamais|aucune?|sans|ni|pas|non|zéro|zero)\b", re.IGNORECASE)
+_CLAUSE_BREAK_RE = re.compile(r"[.!?;\n✅✔•▪]")
+
+
+def _is_denied(text: str, start: int) -> bool:
+    before = text[max(0, start - 40):start]
+    before = _CLAUSE_BREAK_RE.split(before)[-1]
+    return bool(_NEGATION_RE.search(before))
 
 
 def parse_condition(text: str | None) -> str:
     if not text:
         return "used"
-    if DAMAGED_RE.search(text):
+    if any(not _is_denied(text, m.start()) for m in DAMAGED_RE.finditer(text)):
         return "damaged"
     if re.search(r"\bneuve?\b|\bnew\b|0\s*km", text, re.IGNORECASE):
         return "new"
