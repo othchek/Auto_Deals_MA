@@ -1,70 +1,50 @@
 # Auto Deals MA
 
-Car ads from **Avito.ma** and **Facebook Marketplace** on one local page, as a filtered list.
-No price model, no deal score: it collects the ads, hides the obvious noise, and lets you filter.
+Car ads from **Avito.ma** and **Facebook Marketplace** in one list you can filter, on your own computer.
 
-## Setup
+## Install (once)
 
-```bash
-uv sync
-uv run playwright install chromium   # only needed for Facebook
-```
+1. Install **uv**:
+   - Mac / Linux: `curl -LsSf https://astral.sh/uv/install.sh | sh`
+   - Windows (PowerShell): `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`
 
-## Commands
+   Then close and reopen the terminal.
 
-```bash
-uv run autodeals scrape [--source avito|facebook] [--city SLUG]   # scrape into data/autodeals.db
-uv run autodeals serve [--port 8766]                              # page on http://127.0.0.1:8766 + scheduler
-uv run autodeals status                                           # last run per source and city
-uv run autodeals login-facebook                                   # log in to Facebook by hand, once
-```
+2. Download the project and install it:
 
-Cities are in `src/autodeals/config.py` (`AVITO_CITIES`, `FACEBOOK_CITIES`).
+   ```bash
+   git clone https://github.com/othchek/Auto_Deals_MA.git
+   cd Auto_Deals_MA
+   uv sync
+   uv run playwright install chromium
+   ```
 
-### Facebook
-
-`login-facebook` opens a visible browser. Log in yourself, then close the window. The session is kept in
-`browser-profile/` (git-ignored, never commit it). Facebook is only scraped when that profile exists.
-When the session expires, `status` and the page say so; run `login-facebook` again.
-
-Traffic is kept low on purpose: one search page per city, at most 30 ad pages per run with 2–6 s pauses,
-a Facebook scrape every 12 hours, and never more than once an hour even with "Refresh now".
-Avito is scraped every 6 hours (3 search pages per city).
-
-## The page
-
-Filter by brand and model, year, price, mileage, city, site, fuel and gearbox; sort by newest, price,
-mileage or year. Mark cars as favourite or not interested and add notes. A badge shows price drops.
-Ads with no price or under 5 000 MAD are kept but sorted last when sorting by price.
-
-Some ads are hidden by default, each kind one click away in the sidebar:
-
-- **Rentals & services**: rental, chauffeur or service ads, not cars for sale
-- **Motorcycles & trucks**: motorcycles, scooters, quads, trucks and trailers that slip past
-  Facebook's car filter (family vans like Dokker or Kangoo stay visible)
-- **Damaged / for parts**: accidentée, pour pièces, épave, en panne (ads that *deny* damage, like
-  "jamais accidentée", stay visible)
-- **No longer listed**: not seen in the last 3 successful scrapes of its city
-- **Not interested**: the ones you dismissed
-
-## Run it in the background (systemd user service)
+## Use it
 
 ```bash
-deploy/install.sh     # installs and starts auto-deals.service (serve on port 8766)
-deploy/uninstall.sh
-journalctl --user -u auto-deals -f
+uv run autodeals serve
 ```
 
-Run `install.sh` from the main checkout: it writes the repo path into the unit.
+Open **http://127.0.0.1:8766** in your browser and click **Refresh now** to get the first cars.
+Leave the terminal open: while it runs, it fetches new ads by itself (Avito every 6 hours, Facebook every 12 hours).
+Press `Ctrl+C` to stop it.
 
-## Development
+### Facebook (optional)
+
+To get Facebook Marketplace ads too, log in once:
 
 ```bash
-uv run pytest -q              # offline tests, never touch the network
-uv run ruff check src tests
+uv run autodeals login-facebook
 ```
 
-Layout: `src/autodeals/` holds `models.py` and `config.py` (shared contract), `parsing.py` (text to values),
-`classify.py` (what to hide), `scrapers/{avito,facebook}.py`, `storage.py` (SQLite), `pipeline.py`
-(runs and scheduler), `cli.py`, and `web/` (FastAPI page). Design: `docs/superpowers/specs/`, plan:
-`docs/superpowers/plans/`.
+A browser window opens. Log in to Facebook yourself, then close the window. That's it.
+Your login stays on your computer, in the `browser-profile` folder. Don't share that folder.
+
+## Other commands
+
+```bash
+uv run autodeals scrape        # fetch new ads now, without the page
+uv run autodeals status        # when each city was last fetched
+```
+
+Linux only: `deploy/install.sh` runs it in the background all the time, even after a restart.
