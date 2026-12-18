@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import threading
 from datetime import datetime, timedelta
@@ -80,9 +81,22 @@ def record(conn, source, at, status="ok", city="casablanca"):
                        error=None, seen_ids=[])
 
 
-def test_tests_never_import_real_scrapers():
-    assert "autodeals.scrapers.avito" not in sys.modules
-    assert "autodeals.scrapers.facebook" not in sys.modules
+def test_importing_pipeline_and_cli_does_not_load_scrapers():
+    code = (
+        "import sys, autodeals.pipeline, autodeals.cli, autodeals.web.app; "
+        "assert 'autodeals.scrapers.avito' not in sys.modules; "
+        "assert 'autodeals.scrapers.facebook' not in sys.modules; "
+        "assert 'playwright' not in sys.modules"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_default_factory_builds_the_real_scrapers():
+    avito = pipeline.default_factory("avito", {"a1"}, None)
+    facebook = pipeline.default_factory("facebook", {"f1"}, 5)
+    assert (avito.source, facebook.source) == ("avito", "facebook")
+    assert callable(avito.scrape) and callable(facebook.scrape) and callable(facebook.close)
+    facebook.close()  # never started a browser; must be a no-op
 
 
 def test_run_scrape_stores_cars_and_records_runs(conn):
